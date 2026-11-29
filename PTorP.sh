@@ -28,7 +28,7 @@ TOR_PORT=9050
 # Supported Psiphon regions (Ports 1081 - 1103)
 REGIONS=("AT" "BE" "CA" "CH" "CZ" "DE" "DK" "ES" "FI" "FR" "GB" "IE" "IN" "IT" "JP" "NL" "NO" "PL" "RO" "RS" "SE" "SG" "US")
 
-# Supported Opera regions (Ports 1104 - 1106)
+# Supported Opera regions (Ports 1104 - 1106 - SOCKS5)
 OPERA_REGIONS=("opera-eu:EU:1104:Europe (EU)" "opera-as:AS:1105:Asia (AS)" "opera-am:AM:1106:Americas (AM)")
 
 # --- Helper: Prevent Duplicate / Multi Screens ---
@@ -126,15 +126,15 @@ while IFS= read -r line; do
         case "$val" in
             EU)
                 kill_screen_session "opera-eu"
-                screen -dmS opera-eu "$OPERA_BINARY" -country EU -bind-address 127.0.0.1:1104
+                screen -dmS opera-eu "$OPERA_BINARY" -country EU -bind-address 127.0.0.1:1104 -socks-mode
                 ;;
             AS)
                 kill_screen_session "opera-as"
-                screen -dmS opera-as "$OPERA_BINARY" -country AS -bind-address 127.0.0.1:1105
+                screen -dmS opera-as "$OPERA_BINARY" -country AS -bind-address 127.0.0.1:1105 -socks-mode
                 ;;
             AM)
                 kill_screen_session "opera-am"
-                screen -dmS opera-am "$OPERA_BINARY" -country AM -bind-address 127.0.0.1:1106
+                screen -dmS opera-am "$OPERA_BINARY" -country AM -bind-address 127.0.0.1:1106 -socks-mode
                 ;;
         esac
         sleep 0.5
@@ -180,7 +180,7 @@ get_region_port() {
 show_header() {
     clear
     echo -e "${CYAN}==================================================================${NC}"
-    echo -e "${BOLD}${PURPLE}         Psiphon, Opera & Tor Multi-Proxy Manager                 ${NC}"
+    echo -e "${BOLD}${PURPLE}      Psiphon, Opera & Tor Multi-Proxy Manager (SOCKS5)           ${NC}"
     echo -e "${CYAN}==================================================================${NC}"
 }
 
@@ -190,15 +190,15 @@ show_menu() {
     echo -e "   ${BLUE}1)${NC} Install Psiphon, Opera Proxy, Tor & Auto-Start"
     echo -e "   ${BLUE}2)${NC} Enable ${GREEN}${BOLD}ALL SERVICES${NC} (Psiphon + Opera + Tor)"
     echo -e "   ${CYAN}--------------------------------------------------------------${NC}"
-    echo -e "   ${BLUE}3)${NC} Enable ${GREEN}${BOLD}ALL${NC} Psiphon Regions (Ports: 1081-1103)"
+    echo -e "   ${BLUE}3)${NC} Enable ${GREEN}${BOLD}ALL${NC} Psiphon Regions (SOCKS5: 1081-1103)"
     echo -e "   ${BLUE}4)${NC} Enable ${GREEN}SPECIFIC / MULTIPLE${NC} Psiphon Regions"
     echo -e "   ${BLUE}5)${NC} Disable ${RED}${BOLD}ALL${NC} Psiphon Regions"
     echo -e "   ${BLUE}6)${NC} Disable ${RED}SPECIFIC / MULTIPLE${NC} Psiphon Regions"
     echo -e "   ${CYAN}--------------------------------------------------------------${NC}"
-    echo -e "   ${BLUE}7)${NC} Enable / Restart ${GREEN}${BOLD}Opera Proxy${NC} (EU:1104, AS:1105, AM:1106)"
+    echo -e "   ${BLUE}7)${NC} Enable / Restart ${GREEN}${BOLD}Opera Proxy${NC} (SOCKS5: 1104-1106)"
     echo -e "   ${BLUE}8)${NC} Disable ${RED}${BOLD}Opera Proxy${NC}"
     echo -e "   ${CYAN}--------------------------------------------------------------${NC}"
-    echo -e "   ${BLUE}9)${NC} Enable ${GREEN}${BOLD}Tor Proxy${NC} (Port: $TOR_PORT)"
+    echo -e "   ${BLUE}9)${NC} Enable ${GREEN}${BOLD}Tor Proxy${NC} (SOCKS5: $TOR_PORT)"
     echo -e "   ${BLUE}10)${NC} Disable ${RED}${BOLD}Tor Proxy${NC}"
     echo -e "   ${CYAN}--------------------------------------------------------------${NC}"
     echo -e "   ${BLUE}11)${NC} ${BOLD}Live Status Dashboard${NC}"
@@ -265,26 +265,26 @@ enable_all_services() {
         echo -e "${RED}[!] Psiphon not installed. Skipping Psiphon (Run Option 1 first).${NC}\n"
     fi
 
-    # 2. Start Opera Proxy (EU, AS, AM)
-    echo -e "${YELLOW}[2/3] Starting Opera Proxy (EU, AS, AM)...${NC}"
+    # 2. Start Opera Proxy (EU, AS, AM) in SOCKS5 Mode
+    echo -e "${YELLOW}[2/3] Starting Opera Proxy in SOCKS5 Mode (EU, AS, AM)...${NC}"
     if [ -x "$OPERA_BINARY" ]; then
         kill_screen_session "opera-eu"
         kill_screen_session "opera-as"
         kill_screen_session "opera-am"
 
-        screen -dmS opera-eu "$OPERA_BINARY" -country EU -bind-address 127.0.0.1:1104
-        screen -dmS opera-as "$OPERA_BINARY" -country AS -bind-address 127.0.0.1:1105
-        screen -dmS opera-am "$OPERA_BINARY" -country AM -bind-address 127.0.0.1:1106
+        screen -dmS opera-eu "$OPERA_BINARY" -country EU -bind-address 127.0.0.1:1104 -socks-mode
+        screen -dmS opera-as "$OPERA_BINARY" -country AS -bind-address 127.0.0.1:1105 -socks-mode
+        screen -dmS opera-am "$OPERA_BINARY" -country AM -bind-address 127.0.0.1:1106 -socks-mode
 
         add_state "opera:EU"
         add_state "opera:AS"
         add_state "opera:AM"
 
         sleep 1.5
-        echo -e "  - Opera ${GREEN}Europe (EU)${NC}   -> ${BOLD}${CYAN}http://127.0.0.1:1104${NC}"
-        echo -e "  - Opera ${GREEN}Asia (AS)${NC}     -> ${BOLD}${CYAN}http://127.0.0.1:1105${NC}"
-        echo -e "  - Opera ${GREEN}Americas (AM)${NC} -> ${BOLD}${CYAN}http://127.0.0.1:1106${NC}"
-        echo -e "${GREEN}[✓] Opera Proxy started!${NC}\n"
+        echo -e "  - Opera ${GREEN}Europe (EU)${NC}   -> ${BOLD}${CYAN}socks5://127.0.0.1:1104${NC}"
+        echo -e "  - Opera ${GREEN}Asia (AS)${NC}     -> ${BOLD}${CYAN}socks5://127.0.0.1:1105${NC}"
+        echo -e "  - Opera ${GREEN}Americas (AM)${NC} -> ${BOLD}${CYAN}socks5://127.0.0.1:1106${NC}"
+        echo -e "${GREEN}[✓] Opera Proxy (SOCKS5) started!${NC}\n"
     else
         echo -e "${RED}[!] Opera Proxy not installed. Skipping Opera (Run Option 1 first).${NC}\n"
     fi
@@ -307,7 +307,7 @@ enable_all_services() {
     echo -e "${GREEN}${BOLD}[✓] ALL Services enabled & saved for auto-start on VPS reboot!${NC}"
 }
 
-# --- Opera Proxy Functions ---
+# --- Opera Proxy Functions (SOCKS5 Mode) ---
 start_opera_proxies() {
     show_header
     if [ ! -f "$OPERA_BINARY" ]; then
@@ -321,20 +321,20 @@ start_opera_proxies() {
     kill_screen_session "opera-as"
     kill_screen_session "opera-am"
 
-    echo -e "${CYAN}[*] Starting Opera Proxy for all 3 regions...${NC}"
-    screen -dmS opera-eu "$OPERA_BINARY" -country EU -bind-address 127.0.0.1:1104
-    screen -dmS opera-as "$OPERA_BINARY" -country AS -bind-address 127.0.0.1:1105
-    screen -dmS opera-am "$OPERA_BINARY" -country AM -bind-address 127.0.0.1:1106
+    echo -e "${CYAN}[*] Starting Opera Proxy in SOCKS5 Mode for all 3 regions...${NC}"
+    screen -dmS opera-eu "$OPERA_BINARY" -country EU -bind-address 127.0.0.1:1104 -socks-mode
+    screen -dmS opera-as "$OPERA_BINARY" -country AS -bind-address 127.0.0.1:1105 -socks-mode
+    screen -dmS opera-am "$OPERA_BINARY" -country AM -bind-address 127.0.0.1:1106 -socks-mode
 
     add_state "opera:EU"
     add_state "opera:AS"
     add_state "opera:AM"
 
     sleep 1.5
-    echo -e "  - Opera ${GREEN}Europe (EU)${NC}   -> ${BOLD}${CYAN}http://127.0.0.1:1104${NC}"
-    echo -e "  - Opera ${GREEN}Asia (AS)${NC}     -> ${BOLD}${CYAN}http://127.0.0.1:1105${NC}"
-    echo -e "  - Opera ${GREEN}Americas (AM)${NC} -> ${BOLD}${CYAN}http://127.0.0.1:1106${NC}"
-    echo -e "\n${GREEN}[✓] Opera Proxy started & saved for auto-start on reboot!${NC}"
+    echo -e "  - Opera ${GREEN}Europe (EU)${NC}   -> ${BOLD}${CYAN}socks5://127.0.0.1:1104${NC}"
+    echo -e "  - Opera ${GREEN}Asia (AS)${NC}     -> ${BOLD}${CYAN}socks5://127.0.0.1:1105${NC}"
+    echo -e "  - Opera ${GREEN}Americas (AM)${NC} -> ${BOLD}${CYAN}socks5://127.0.0.1:1106${NC}"
+    echo -e "\n${GREEN}[✓] Opera Proxy (SOCKS5) started & saved for auto-start on reboot!${NC}"
 }
 
 stop_opera_proxies() {
@@ -538,7 +538,7 @@ live_status() {
 
     # --- Opera Proxy Status Section ---
     echo -e "${BOLD}${CYAN}┌────────────────┬──────┬────────────────┬───────────────┬────────────┐${NC}"
-    echo -e "${BOLD}${CYAN}│${NC} ${BOLD}OPERA REGION   ${NC}${BOLD}${CYAN}│${NC} ${BOLD}PORT${NC} ${BOLD}${CYAN}│${NC} ${BOLD}SCREEN SESSION ${NC}${BOLD}${CYAN}│${NC} ${BOLD}    STATUS    ${NC}${BOLD}${CYAN}│${NC} ${BOLD}   PID     ${NC}${BOLD}${CYAN}│${NC}"
+    echo -e "${BOLD}${CYAN}│${NC} ${BOLD}OPERA (SOCKS5) ${NC}${BOLD}${CYAN}│${NC} ${BOLD}PORT${NC} ${BOLD}${CYAN}│${NC} ${BOLD}SCREEN SESSION ${NC}${BOLD}${CYAN}│${NC} ${BOLD}    STATUS    ${NC}${BOLD}${CYAN}│${NC} ${BOLD}   PID     ${NC}${BOLD}${CYAN}│${NC}"
     echo -e "${BOLD}${CYAN}├────────────────┼──────┼────────────────┼───────────────┼────────────┤${NC}"
 
     for entry in "${OPERA_REGIONS[@]}"; do
@@ -573,7 +573,7 @@ live_status() {
     done
 
     echo -e "${BOLD}${YELLOW}└────────┴──────┴────────────────┴───────────────┴────────────┘${NC}"
-    echo -e "\n${CYAN}Psiphon: 1081-1103 | Opera Proxy: 1104-1106 | Tor Proxy: $TOR_PORT${NC}"
+    echo -e "\n${CYAN}All SOCKS5 -> Psiphon: 1081-1103 | Opera Proxy: 1104-1106 | Tor Proxy: $TOR_PORT${NC}"
 }
 
 # --- Uninstall Everything ---
