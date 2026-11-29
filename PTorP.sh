@@ -188,20 +188,21 @@ show_menu() {
     show_header
     echo -e "   ${BOLD}${YELLOW}MAIN MENU:${NC}"
     echo -e "   ${BLUE}1)${NC} Install Psiphon, Opera Proxy, Tor & Auto-Start"
+    echo -e "   ${BLUE}2)${NC} Enable ${GREEN}${BOLD}ALL SERVICES${NC} (Psiphon + Opera + Tor)"
     echo -e "   ${CYAN}--------------------------------------------------------------${NC}"
-    echo -e "   ${BLUE}2)${NC} Enable ${GREEN}${BOLD}ALL${NC} Psiphon Regions (Ports: 1081-1103)"
-    echo -e "   ${BLUE}3)${NC} Enable ${GREEN}SPECIFIC / MULTIPLE${NC} Psiphon Regions"
-    echo -e "   ${BLUE}4)${NC} Disable ${RED}${BOLD}ALL${NC} Psiphon Regions"
-    echo -e "   ${BLUE}5)${NC} Disable ${RED}SPECIFIC / MULTIPLE${NC} Psiphon Regions"
+    echo -e "   ${BLUE}3)${NC} Enable ${GREEN}${BOLD}ALL${NC} Psiphon Regions (Ports: 1081-1103)"
+    echo -e "   ${BLUE}4)${NC} Enable ${GREEN}SPECIFIC / MULTIPLE${NC} Psiphon Regions"
+    echo -e "   ${BLUE}5)${NC} Disable ${RED}${BOLD}ALL${NC} Psiphon Regions"
+    echo -e "   ${BLUE}6)${NC} Disable ${RED}SPECIFIC / MULTIPLE${NC} Psiphon Regions"
     echo -e "   ${CYAN}--------------------------------------------------------------${NC}"
-    echo -e "   ${BLUE}6)${NC} Enable / Restart ${GREEN}${BOLD}Opera Proxy${NC} (EU:1104, AS:1105, AM:1106)"
-    echo -e "   ${BLUE}7)${NC} Disable ${RED}${BOLD}Opera Proxy${NC}"
+    echo -e "   ${BLUE}7)${NC} Enable / Restart ${GREEN}${BOLD}Opera Proxy${NC} (EU:1104, AS:1105, AM:1106)"
+    echo -e "   ${BLUE}8)${NC} Disable ${RED}${BOLD}Opera Proxy${NC}"
     echo -e "   ${CYAN}--------------------------------------------------------------${NC}"
-    echo -e "   ${BLUE}8)${NC} Enable ${GREEN}${BOLD}Tor Proxy${NC} (Port: $TOR_PORT)"
-    echo -e "   ${BLUE}9)${NC} Disable ${RED}${BOLD}Tor Proxy${NC}"
+    echo -e "   ${BLUE}9)${NC} Enable ${GREEN}${BOLD}Tor Proxy${NC} (Port: $TOR_PORT)"
+    echo -e "   ${BLUE}10)${NC} Disable ${RED}${BOLD}Tor Proxy${NC}"
     echo -e "   ${CYAN}--------------------------------------------------------------${NC}"
-    echo -e "   ${BLUE}10)${NC} ${BOLD}Live Status Dashboard${NC}"
-    echo -e "   ${BLUE}11)${NC} ${RED}${BOLD}Uninstall Everything (100% Clean Cleanup)${NC}"
+    echo -e "   ${BLUE}11)${NC} ${BOLD}Live Status Dashboard${NC}"
+    echo -e "   ${BLUE}12)${NC} ${RED}${BOLD}Uninstall Everything (100% Clean Cleanup)${NC}"
     echo -e "   ${BLUE}0)${NC} Exit"
     echo -e "${CYAN}==================================================================${NC}"
 }
@@ -245,6 +246,65 @@ install_all() {
     echo -e "${GREEN}[✓] Auto-Start service enabled (multi-proxy-autostart.service).${NC}"
 
     echo -e "\n${GREEN}[✓] All components installed and ready!${NC}"
+}
+
+# --- Enable ALL Services (Psiphon + Opera + Tor) ---
+enable_all_services() {
+    show_header
+    echo -e "${BOLD}${CYAN}[*] Enabling ALL Services (Psiphon + Opera Proxy + Tor)...${NC}\n"
+    setup_autostart
+
+    # 1. Start All Psiphon Regions
+    echo -e "${YELLOW}[1/3] Starting all ${#REGIONS[@]} Psiphon regions...${NC}"
+    if [ -f "$CONFIG_TEMPLATE" ] && [ -x "$BASE_DIR/psiphon" ]; then
+        for r in "${REGIONS[@]}"; do
+            start_region "$r"
+        done
+        echo -e "${GREEN}[✓] All Psiphon regions started!${NC}\n"
+    else
+        echo -e "${RED}[!] Psiphon not installed. Skipping Psiphon (Run Option 1 first).${NC}\n"
+    fi
+
+    # 2. Start Opera Proxy (EU, AS, AM)
+    echo -e "${YELLOW}[2/3] Starting Opera Proxy (EU, AS, AM)...${NC}"
+    if [ -x "$OPERA_BINARY" ]; then
+        kill_screen_session "opera-eu"
+        kill_screen_session "opera-as"
+        kill_screen_session "opera-am"
+
+        screen -dmS opera-eu "$OPERA_BINARY" -country EU -bind-address 127.0.0.1:1104
+        screen -dmS opera-as "$OPERA_BINARY" -country AS -bind-address 127.0.0.1:1105
+        screen -dmS opera-am "$OPERA_BINARY" -country AM -bind-address 127.0.0.1:1106
+
+        add_state "opera:EU"
+        add_state "opera:AS"
+        add_state "opera:AM"
+
+        sleep 1.5
+        echo -e "  - Opera ${GREEN}Europe (EU)${NC}   -> ${BOLD}${CYAN}http://127.0.0.1:1104${NC}"
+        echo -e "  - Opera ${GREEN}Asia (AS)${NC}     -> ${BOLD}${CYAN}http://127.0.0.1:1105${NC}"
+        echo -e "  - Opera ${GREEN}Americas (AM)${NC} -> ${BOLD}${CYAN}http://127.0.0.1:1106${NC}"
+        echo -e "${GREEN}[✓] Opera Proxy started!${NC}\n"
+    else
+        echo -e "${RED}[!] Opera Proxy not installed. Skipping Opera (Run Option 1 first).${NC}\n"
+    fi
+
+    # 3. Start Tor Proxy
+    echo -e "${YELLOW}[3/3] Starting Tor Proxy on 127.0.0.1:$TOR_PORT...${NC}"
+    if command -v tor >/dev/null 2>&1; then
+        systemctl enable tor >/dev/null 2>&1
+        systemctl start tor
+        sleep 1.5
+        if systemctl is-active --quiet tor; then
+            echo -e "${GREEN}[✓] Tor Proxy is RUNNING on Port: ${BOLD}${CYAN}$TOR_PORT${NC}\n"
+        else
+            echo -e "${RED}[!] Failed to start Tor Proxy.${NC}\n"
+        fi
+    else
+        echo -e "${RED}[!] Tor is not installed. Skipping Tor (Run Option 1 first).${NC}\n"
+    fi
+
+    echo -e "${GREEN}${BOLD}[✓] ALL Services enabled & saved for auto-start on VPS reboot!${NC}"
 }
 
 # --- Opera Proxy Functions ---
@@ -563,21 +623,22 @@ fi
 
 while true; do
     show_menu
-    read -rp "Enter choice [0-11]: " OPTION
+    read -rp "Enter choice [0-12]: " OPTION
     case "$OPTION" in
         1) install_all ;;
-        2) start_all_regions ;;
-        3) start_custom_regions ;;
-        4) stop_all_regions ;;
-        5) stop_specific_region ;;
-        6) start_opera_proxies ;;
-        7) stop_opera_proxies ;;
-        8) enable_tor ;;
-        9) disable_tor ;;
-        10) live_status ;;
-        11) uninstall_all ;;
+        2) enable_all_services ;;
+        3) start_all_regions ;;
+        4) start_custom_regions ;;
+        5) stop_all_regions ;;
+        6) stop_specific_region ;;
+        7) start_opera_proxies ;;
+        8) stop_opera_proxies ;;
+        9) enable_tor ;;
+        10) disable_tor ;;
+        11) live_status ;;
+        12) uninstall_all ;;
         0) echo -e "\n${GREEN}Thank you for using Multi-Proxy Manager. Goodbye!${NC}\n"; exit 0 ;;
-        *) echo -e "\n${RED}[!] Invalid option. Choose 0-11.${NC}" ;;
+        *) echo -e "\n${RED}[!] Invalid option. Choose 0-12.${NC}" ;;
     esac
     echo
     read -rp "Press Enter to return to main menu..." _
