@@ -51,6 +51,16 @@ bash <(curl -Ls https://raw.githubusercontent.com/Thiyansa/psiphon-client/main/P
 
 ---
 
+## TOR with Multi Mode with Oprea Proxy
+
+Installs multiple Psiphon clients using different country exit nodes with Tor Proxy.
+
+```bash
+bash <(curl -Ls https://raw.githubusercontent.com/Thiyansa/psiphon-client/main/PTorP.sh)
+```
+
+---
+
 # Usage
 
 After installation, start the manager with:
